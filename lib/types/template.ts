@@ -16,6 +16,14 @@ export interface TextTemplateVariable {
   example?: string;
 }
 
+/** A multi-line text box whose value is inserted into the template as raw, unescaped HTML. */
+export interface HtmlTemplateVariable {
+  type: "html";
+  key: string;
+  label: string;
+  example?: string;
+}
+
 /** A repeatable table of rows, e.g. invoice line items. Rendered with `{{#each key}}...{{/each}}`. */
 export interface ArrayTemplateVariable {
   type: "array";
@@ -24,7 +32,10 @@ export interface ArrayTemplateVariable {
   columns: TemplateColumn[];
 }
 
-export type TemplateVariable = TextTemplateVariable | ArrayTemplateVariable;
+export type TemplateVariable =
+  | TextTemplateVariable
+  | HtmlTemplateVariable
+  | ArrayTemplateVariable;
 
 /** One row's values within an array variable, keyed by column key. */
 export type TemplateRow = Record<string, string>;

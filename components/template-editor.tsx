@@ -43,6 +43,7 @@ import type { TemplateColumn, TemplateVariable } from "@/lib/types/template";
 import {
   buildHelpers,
   getExampleVariableValues,
+  toRenderValues,
   renderTemplate,
 } from "@/lib/utils/template";
 
@@ -171,7 +172,10 @@ export function TemplateEditor({
   const current = fieldConfig[activeField];
 
   const { html: previewHtml, error: renderError } = useMemo(() => {
-    const values = getExampleVariableValues(variables);
+    const values = toRenderValues(
+      variables,
+      getExampleVariableValues(variables),
+    );
     const { helpers, error: helpersError } = buildHelpers(helpersScript);
     if (helpersError) return { html: "", error: `Script: ${helpersError}` };
 
@@ -207,7 +211,7 @@ export function TemplateEditor({
     );
   }
 
-  function setVariableType(index: number, type: "text" | "array") {
+  function setVariableType(index: number, type: "text" | "html" | "array") {
     setVariables((prev) =>
       prev.map((v, i) => {
         if (i !== index) return v;
@@ -219,7 +223,7 @@ export function TemplateEditor({
             columns: [{ key: "", label: "" }],
           };
         }
-        return { type: "text", key: v.key, label: v.label };
+        return { type, key: v.key, label: v.label };
       }),
     );
   }
@@ -400,8 +404,9 @@ export function TemplateEditor({
           variables.length === 0 ? (
             <p className="text-xs text-muted-foreground">
               No variables yet. Add one and reference it in the template as{" "}
-              <code>{"{{key}}"}</code>, or add a table variable and loop over
-              its rows with <code>{"{{#each key}}...{{/each}}"}</code>.
+              <code>{"{{key}}"}</code>, add an HTML variable whose value is
+              inserted as raw, unescaped HTML, or add a table variable and loop
+              over its rows with <code>{"{{#each key}}...{{/each}}"}</code>.
             </p>
           ) : (
             <div className="flex flex-col gap-3">
@@ -414,7 +419,10 @@ export function TemplateEditor({
                     <Select
                       value={variable.type ?? "text"}
                       onValueChange={(value) =>
-                        setVariableType(index, value as "text" | "array")
+                        setVariableType(
+                          index,
+                          value as "text" | "html" | "array",
+                        )
                       }
                     >
                       <SelectTrigger className="w-28 shrink-0">
@@ -422,6 +430,7 @@ export function TemplateEditor({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="text">Text</SelectItem>
+                        <SelectItem value="html">HTML</SelectItem>
                         <SelectItem value="array">Table</SelectItem>
                       </SelectContent>
                     </Select>

@@ -25,6 +25,12 @@ export const templateVariableSchema = z.union([
     columns: z.array(templateColumnSchema).min(1, "Add at least one column"),
   }),
   z.object({
+    type: z.literal("html"),
+    key: identifierSchema("Variable key"),
+    label: z.string().min(1, "Variable label is required"),
+    example: z.string().optional(),
+  }),
+  z.object({
     type: z.literal("text").optional(),
     key: identifierSchema("Variable key"),
     label: z.string().min(1, "Variable label is required"),

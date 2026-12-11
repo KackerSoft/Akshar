@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { API, type FieldErrors } from "@/lib/api";
 import type { GenerationSerialized } from "@/lib/serializers/generation";
 import type { PresetSerialized } from "@/lib/serializers/preset";
@@ -31,6 +32,7 @@ import {
   buildHelpers,
   getEmptyVariableValues,
   renderTemplate,
+  toRenderValues,
 } from "@/lib/utils/template";
 
 const NO_PRESET = "__none__";
@@ -122,16 +124,18 @@ export function GenerationForm({
     );
     if (helpersError) return { html: "", error: `Script: ${helpersError}` };
 
-    const main = renderTemplate(template.content, values, helpers);
+    const renderValues = toRenderValues(template.variables, values);
+
+    const main = renderTemplate(template.content, renderValues, helpers);
     if (main.error) return { html: "", error: `Content: ${main.error}` };
 
     const header = template.headerContent
-      ? renderTemplate(template.headerContent, values, helpers)
+      ? renderTemplate(template.headerContent, renderValues, helpers)
       : { html: "", error: undefined };
     if (header.error) return { html: "", error: `Header: ${header.error}` };
 
     const footer = template.footerContent
-      ? renderTemplate(template.footerContent, values, helpers)
+      ? renderTemplate(template.footerContent, renderValues, helpers)
       : { html: "", error: undefined };
     if (footer.error) return { html: "", error: `Footer: ${footer.error}` };
 
@@ -394,6 +398,26 @@ export function GenerationForm({
                   <Plus className="h-3.5 w-3.5" />
                   Add row
                 </Button>
+              </div>
+            ) : variable.type === "html" ? (
+              <div key={variable.key} className="flex flex-col gap-2">
+                <Label htmlFor={`var-${variable.key}`}>
+                  {variable.label || variable.key}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    (HTML)
+                  </span>
+                </Label>
+                <Textarea
+                  id={`var-${variable.key}`}
+                  value={(values[variable.key] as string) ?? ""}
+                  placeholder={variable.example}
+                  rows={6}
+                  spellCheck={false}
+                  className="font-mono text-sm"
+                  onChange={(event) =>
+                    updateTextValue(variable.key, event.target.value)
+                  }
+                />
               </div>
             ) : (
               <div key={variable.key} className="flex flex-col gap-2">

@@ -34,9 +34,25 @@ export function buildHelpers(script: string): {
   return { helpers };
 }
 
+/** Values as handed to Handlebars; HTML variables are wrapped so `{{key}}` isn't escaped. */
+export type RenderValues = Record<string, unknown>;
+
+export function toRenderValues(
+  definitions: TemplateVariable[],
+  values: VariableValues,
+): RenderValues {
+  const result: RenderValues = { ...values };
+  for (const definition of definitions) {
+    const value = values[definition.key];
+    if (definition.type === "html" && typeof value === "string")
+      result[definition.key] = new Handlebars.SafeString(value);
+  }
+  return result;
+}
+
 export function renderTemplate(
   content: string,
-  variables: VariableValues,
+  variables: RenderValues,
   helpers: HelperMap = {},
 ): { html: string; error?: string } {
   const instance = Handlebars.create();

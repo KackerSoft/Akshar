@@ -4,8 +4,9 @@ import { isAuthenticatedRequest } from "@/lib/auth/server";
 import { prisma } from "@/lib/prisma";
 import { createGenerationSchema } from "@/lib/schemas/generation";
 import { generationSerializer } from "@/lib/serializers/generation";
+import { templateSerializer } from "@/lib/serializers/template";
 import { zodErrorSerializer } from "@/lib/serializers/zod-error";
-import { buildHelpers, renderTemplate } from "@/lib/utils/template";
+import { buildHelpers, renderTemplate, toRenderValues } from "@/lib/utils/template";
 
 export async function GET() {
   if (!(await isAuthenticatedRequest()))
@@ -38,13 +39,18 @@ export async function POST(request: NextRequest) {
   if (helpersError)
     return NextResponse.json({ form: [`Failed to evaluate helpers: ${helpersError}`] }, { status: 400 });
 
-  const { html, error } = renderTemplate(template.content, parsed.data.variables, helpers);
+  const renderValues = toRenderValues(
+    templateSerializer(template).variables,
+    parsed.data.variables,
+  );
+
+  const { html, error } = renderTemplate(template.content, renderValues, helpers);
   if (error)
     return NextResponse.json({ form: [`Failed to render template: ${error}`] }, { status: 400 });
 
   let headerHtml: string | null = null;
   if (template.headerContent) {
-    const rendered = renderTemplate(template.headerContent, parsed.data.variables, helpers);
+    const rendered = renderTemplate(template.headerContent, renderValues, helpers);
     if (rendered.error)
       return NextResponse.json(
         { form: [`Failed to render page header: ${rendered.error}`] },
@@ -55,7 +61,7 @@ export async function POST(request: NextRequest) {
 
   let footerHtml: string | null = null;
   if (template.footerContent) {
-    const rendered = renderTemplate(template.footerContent, parsed.data.variables, helpers);
+    const rendered = renderTemplate(template.footerContent, renderValues, helpers);
     if (rendered.error)
       return NextResponse.json(
         { form: [`Failed to render page footer: ${rendered.error}`] },
